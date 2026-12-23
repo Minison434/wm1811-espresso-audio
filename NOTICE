@@ -1,0 +1,8 @@
+wm1811-espresso-audio
+Copyright 2026 Minison434. Made with Claude, an AI model by Anthropic. Not affiliated with or endorsed by Anthropic.
+
+Kernel driver files in modules/mfd, modules/regulator and modules/codec are part of the Linux kernel
+and keep the copyright of their authors. See THIRD-PARTY.md.
+
+Samsung, Galaxy, Wolfson, Cirrus Logic and other names are trademarks of their owners.
+This project is not affiliated with them.

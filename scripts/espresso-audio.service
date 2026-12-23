@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Galaxy Tab 2 10.1 sound (WM1811 modules + overlay)
+After=multi-user.target
+# The previous boot failed during audio setup: the flag is still there, do not try again
+ConditionPathExists=!/var/lib/espresso-audio.trying
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=/bin/sh -c 'touch /var/lib/espresso-audio.trying; sync'
+ExecStart=/bin/sh /usr/local/lib/espresso-audio/scripts/load-audio.sh
+ExecStartPost=/bin/rm -f /var/lib/espresso-audio.trying
+[Install]
+WantedBy=graphical.target

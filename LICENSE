@@ -1,0 +1,18 @@
+This repository contains parts under different licenses.
+
+Path                      License                     Full text
+------------------------  --------------------------  -----------------------
+modules/                  GPL-2.0 (per-file SPDX      LICENSES/GPL-2.0.txt
+                          tags: GPL-2.0, GPL-2.0-only,
+                          GPL-2.0-or-later, GPL-2.0+)
+dt/espresso-audio.dtso.in GPL-2.0 (linked into a       LICENSES/GPL-2.0.txt
+                          kernel module)
+dt/gen-dtso.sh            Apache-2.0                  LICENSES/Apache-2.0.txt
+scripts/                  Apache-2.0                  LICENSES/Apache-2.0.txt
+ucm2/                     Apache-2.0                  LICENSES/Apache-2.0.txt
+README*, THIRD-PARTY.md   Apache-2.0                  LICENSES/Apache-2.0.txt
+
+Where a file has its own SPDX tag, the tag wins.
+Makefiles under modules/ are GPL-2.0.
+
+See NOTICE and THIRD-PARTY.md.

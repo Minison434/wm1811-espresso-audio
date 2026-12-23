@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/dts-v1/;
+/plugin/;
+
+/*
+ * Galaxy Tab 2 10.1 audio: WM1811 on I2C1 (PMIC bus, address 0x1a), McBSP3 I2S.
+ * Template. dt/gen-dtso.sh fills in the phandle numbers (PH_TWL, PH_GPIO2 style marks) using fdtget on your kernel's DTB.
+ * Do not edit the output by hand: edit the template and regenerate with the script.
+ *
+ * Pinmux (fragment@0): offsets are relative to pinmux@40, pad = 0x4a100040 + offset.
+ * Cross-checked with the stock mux44xx.h and board-espresso10-muxset-r00.c (the only one with audio pads).
+ *   Offset here = OMAP4_CTRL_MODULE_PAD_*_OFFSET from mux44xx.h minus 0x40.
+ */
+
+/ {
+	fragment@0 {
+		target-path = "/ocp/interconnect@4a000000/segment@100000/target-module@0/pinmux@40";
+		__overlay__ {
+			espresso_audio_mcbsp3_pins: pinmux-espresso-audio-mcbsp3-pins {
+				/* 0xc6  abe_pdm_ul_data (mux44xx 0x0106), mode1 input,  McBSP3 DR  (muxset-r00: AP_I2S_DIN)  */
+				/* 0xc8  abe_pdm_dl_data (mux44xx 0x0108), mode1 output, McBSP3 DX  (muxset-r00: AP_I2S_DOUT) */
+				/* 0xca  abe_pdm_frame   (mux44xx 0x010a), mode1 input,  McBSP3 CLKX (muxset-r00: AP_I2S_CLK)  */
+				/* 0xcc  abe_pdm_lb_clk  (mux44xx 0x010c), mode1 input,  McBSP3 FSX  (muxset-r00: AP_I2S_SYNC) */
+				pinctrl-single,pins = <0xc6 0x101 0xc8 0x001 0xca 0x101 0xcc 0x101>;
+			};
+
+			espresso_audio_gpio_pins: pinmux-espresso-audio-gpio-pins {
+				/* 0x2a  gpmc_a21 (mux44xx 0x006a), mode3 output, gpio45  CODEC_LDO_EN    (muxset-r00) */
+				/* 0x30  gpmc_a24 (mux44xx 0x0070), mode3 output, gpio48  MICBIAS_EN     (muxset-r00) */
+				/* 0x32  gpmc_a25 (mux44xx 0x0072), mode3 output, gpio49  EAR_MICBIAS_EN (muxset-r00) */
+				/* 0x50  gpmc_ncs4 (mux44xx 0x0090), mode3 output, gpio101 CODEC_CLK_REQ (muxset-r00) */
+				/* 0x13c kpd_col3 (mux44xx 0x017c), mode3 output, gpio171 EAR_GND_SEL    (muxset-r00) */
+				pinctrl-single,pins = <0x2a 0x003 0x30 0x003 0x32 0x003 0x50 0x003 0x13c 0x003>;
+			};
+		};
+	};
+
+	fragment@1 {
+		target-path = "/ocp/interconnect@48000000/segment@0/target-module@70000/i2c@0";
+		__overlay__ {
+			espresso_audio_codec: audio-codec@1a {
+				compatible = "wlf,wm1811";
+				reg = <0x1a>;
+				clocks = <&espresso_gate26m>, <@PH_TWL@ 1>;
+				clock-names = "MCLK1", "MCLK2";
+				wlf,ldo1ena-gpios = <@PH_GPIO2@ 13 0>;
+				wlf,ldoena-always-driven;
+				wlf,micbias-cfg = <0x2f 0x29>;
+				/* GPIO pads are muxed before the codec is probed */
+				pinctrl-names = "default";
+				pinctrl-0 = <&espresso_audio_gpio_pins>;
+				/* Supplies: fixed 1.8 V stub, like VBATT in the stock kernel (board-espresso10-pmic.c) */
+				AVDD2-supply = <&espresso_vbatt>;
+				CPVDD-supply = <&espresso_vbatt>;
+				DBVDD1-supply = <&espresso_vbatt>;
+				DBVDD2-supply = <&espresso_vbatt>;
+				DBVDD3-supply = <&espresso_vbatt>;
+				LDO1VDD-supply = <&espresso_vbatt>;
+				SPKVDD1-supply = <&espresso_vbatt>;
+				SPKVDD2-supply = <&espresso_vbatt>;
+			};
+		};
+	};
+
+	fragment@2 {
+		target-path = "/";
+		__overlay__ {
+			espresso_26m: espresso-clock-26m {
+				compatible = "fixed-clock";
+				#clock-cells = <0>;
+				clock-frequency = <26000000>;
+			};
+
+			/* MCLK1 = 26 MHz, enabled by GPIO101 (CODEC_CLK_REQ, gpio4 bit 5) */
+			espresso_gate26m: espresso-clock-gate26m {
+				compatible = "gpio-gate-clock";
+				#clock-cells = <0>;
+				clocks = <&espresso_26m>;
+				enable-gpios = <@PH_GPIO4@ 5 0>;
+			};
+
+			espresso_vbatt: espresso-vbatt {
+				compatible = "regulator-fixed";
+				regulator-name = "VBATT";
+				regulator-min-microvolt = <1800000>;
+				regulator-max-microvolt = <1800000>;
+				regulator-always-on;
+			};
+
+			/* Codec by the samsung,codec phandle; the machine driver finds McBSP3 by path */
+			sound {
+				compatible = "samsung,espresso-wm1811";
+				model = "espresso-wm1811";
+				samsung,codec = <&espresso_audio_codec>;
+				mic-gpios = <@PH_GPIO2@ 16 0>;		/* MICBIAS_EN, gpio48 */
+				earmic-gpios = <@PH_GPIO2@ 17 0>;	/* EAR_MICBIAS_EN, gpio49 */
+				ear-gnd-gpios = <@PH_GPIO6@ 11 0>;	/* EAR_GND_SEL, gpio171, keep 0 */
+			};
+		};
+	};
+
+	fragment@3 {
+		target-path = "/ocp/interconnect@40100000/segment@0/target-module@26000/mcbsp@0";
+		__overlay__ {
+			status = "okay";
+			pinctrl-names = "default";
+			pinctrl-0 = <&espresso_audio_mcbsp3_pins>;
+		};
+	};
+};
